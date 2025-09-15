@@ -1,0 +1,55 @@
+package dataextraction;
+import com.opencsv.CSVWriter;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+
+public class WebScrapper {
+	
+
+	    public static void main(String[] args) {
+	        String baseUrl = "https://books.toscrape.com/catalogue/page-%d.html";
+	        List<String[]> data = new ArrayList<>();
+
+	        // CSV Header
+	        data.add(new String[]{"Name", "Price", "Rating"});
+
+	        try {
+	            // Scrape first 5 pages
+	            for (int page = 1; page <= 5; page++) {
+	                String url = String.format(baseUrl, page);
+	                Document doc = Jsoup.connect(url).get();
+
+	                // Find products
+	                Elements products = doc.select("article.product_pod");
+
+	                for (Element product : products) {
+	                    String name = product.select("h3 a").attr("title");
+	                    String price = product.select("p.price_color").text();
+	                    String rating = product.select("p.star-rating").attr("class")
+	                            .replace("star-rating", "").trim();
+
+	                    data.add(new String[]{name, price, rating});
+	                }
+	            }
+
+	            // Write data to CSV
+	            try (CSVWriter writer = new CSVWriter(new FileWriter("products.csv"))) {
+	                writer.writeAll(data);
+	            }
+
+	            System.out.println("✅ Data extracted successfully and saved to products.csv");
+
+	        } catch (IOException e) {
+	            e.printStackTrace();
+	        }
+	    }
+	}
+
